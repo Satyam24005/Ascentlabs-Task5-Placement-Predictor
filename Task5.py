@@ -5,6 +5,10 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 
 from sklearn.model_selection import train_test_split
+from sklearn.compose import ColumnTransformer
+from sklearn.preprocessing import OneHotEncoder
+from sklearn.impute import SimpleImputer
+from sklearn.pipeline import Pipeline
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import (
     accuracy_score,
@@ -12,25 +16,28 @@ from sklearn.metrics import (
     confusion_matrix
 )
 
-df = pd.read_csv("placement_data.csv")
+# Load Dataset
+df = pd.read_csv("placement_profiles.csv")
 
 print("Dataset Loaded Successfully!")
 print(df.head())
+
 print("\nDataset Shape:", df.shape)
 
+# Clean Column Names
 df.columns = df.columns.str.strip()
 
+# Required Columns
 required_columns = [
-    "College_ID",
-    "IQ",
-    "Prev_Sem_Result",
-    "CGPA",
-    "Academic_Performance",
-    "Internship_Experience",
-    "Extra_Curricular_Score",
-    "Communication_Skills",
-    "Projects_Completed",
-    "Placement"
+    "student_id",
+    "branch",
+    "cgpa",
+    "internships",
+    "projects",
+    "communication_score",
+    "backlogs",
+    "hostel_resident",
+    "placed"
 ]
 
 missing_columns = [
@@ -38,87 +45,171 @@ missing_columns = [
 ]
 
 if missing_columns:
-    raise ValueError(f"Missing columns: {missing_columns}")
+    raise ValueError(f"Missing Columns: {missing_columns}")
 
 df = df[required_columns].copy()
 
+# Remove Duplicate Records
+df.drop_duplicates(inplace=True)
+
+# Convert Numeric Columns
 numeric_columns = [
-    "IQ",
-    "Prev_Sem_Result",
-    "CGPA",
-    "Academic_Performance",
-    "Extra_Curricular_Score",
-    "Communication_Skills",
-    "Projects_Completed"
+    "cgpa",
+    "internships",
+    "projects",
+    "communication_score",
+    "backlogs"
 ]
 
 for col in numeric_columns:
     df[col] = pd.to_numeric(df[col], errors="coerce")
 
-df["Internship_Experience"] = (
-    df["Internship_Experience"]
-    .astype(str)
+# Clean Categorical Columns
+df["branch"] = df["branch"].astype("string").str.strip()
+
+df["hostel_resident"] = (
+    df["hostel_resident"]
+    .astype("string")
     .str.strip()
-    .str.lower()
-    .map({"yes": 1, "no": 0})
+    .str.title()
 )
 
-df["Placement"] = (
-    df["Placement"]
-    .astype(str)
+df["placed"] = (
+    df["placed"]
+    .astype("string")
     .str.strip()
-    .str.lower()
-    .map({"yes": 1, "no": 0})
+    .str.title()
 )
 
-df.dropna(inplace=True)
-df.drop_duplicates(inplace=True)
+# Remove Invalid Target Values
+df = df[df["placed"].isin(["Yes", "No"])].copy()
 
+df.dropna(subset=["placed"], inplace=True)
+
+# Display Missing Values
 print("\nMissing Values:")
 print(df.isnull().sum())
 
 print("\nCleaned Dataset Shape:", df.shape)
 
+# Placement Distribution
 print("\nPlacement Distribution:")
-print(df["Placement"].value_counts())
+print(df["placed"].value_counts())
 
-sns.countplot(x="Placement", data=df)
+# Placement Visualization
+plt.figure(figsize=(7, 5))
+
+sns.countplot(
+    x="placed",
+    data=df,
+    hue="placed",
+    palette="Set2",
+    legend=False
+)
+
 plt.title("Student Placement Distribution")
-plt.xticks([0, 1], ["Not Placed", "Placed"])
+plt.xlabel("Placement Status")
+plt.ylabel("Number of Students")
+plt.tight_layout()
 plt.show()
 
-plt.figure(figsize=(10, 7))
+# Branch-wise Placement Analysis
+plt.figure(figsize=(10, 5))
+
+sns.countplot(
+    x="branch",
+    hue="placed",
+    data=df,
+    palette="Set2"
+)
+
+plt.title("Branch-wise Placement Distribution")
+plt.xlabel("Branch")
+plt.ylabel("Number of Students")
+plt.xticks(rotation=30)
+plt.tight_layout()
+plt.show()
+
+# Correlation Heatmap
+plt.figure(figsize=(9, 6))
 
 sns.heatmap(
-    df[numeric_columns + [
-        "Internship_Experience", "Placement"
-    ]].corr(),
+    df[numeric_columns].corr(),
     annot=True,
     cmap="coolwarm",
     fmt=".2f"
 )
 
 plt.title("Correlation Between Student Features")
+plt.tight_layout()
 plt.show()
 
+# Prepare Features and Target
 X = df[
     [
-        "IQ",
-        "Prev_Sem_Result",
-        "CGPA",
-        "Academic_Performance",
-        "Internship_Experience",
-        "Extra_Curricular_Score",
-        "Communication_Skills",
-        "Projects_Completed"
+        "branch",
+        "cgpa",
+        "internships",
+        "projects",
+        "communication_score",
+        "backlogs",
+        "hostel_resident"
     ]
+].copy()
+
+y = df["placed"].map({
+    "No": 0,
+    "Yes": 1
+})
+
+# Feature Categories
+numerical_features = [
+    "cgpa",
+    "internships",
+    "projects",
+    "communication_score",
+    "backlogs"
 ]
 
-y = df["Placement"].astype(int)
+categorical_features = [
+    "branch",
+    "hostel_resident"
+]
 
-if y.nunique() != 2:
-    raise ValueError("Dataset must contain both Yes and No placement records.")
+# Preprocessing
+numeric_transformer = Pipeline(
+    steps=[
+        ("imputer", SimpleImputer(strategy="median"))
+    ]
+)
 
+categorical_transformer = Pipeline(
+    steps=[
+        ("imputer", SimpleImputer(strategy="most_frequent")),
+        ("encoder", OneHotEncoder(handle_unknown="ignore"))
+    ]
+)
+
+preprocessor = ColumnTransformer(
+    transformers=[
+        ("num", numeric_transformer, numerical_features),
+        ("cat", categorical_transformer, categorical_features)
+    ]
+)
+
+# Machine Learning Model
+model = Pipeline(
+    steps=[
+        ("preprocessor", preprocessor),
+        ("classifier", RandomForestClassifier(
+            n_estimators=200,
+            random_state=42,
+            class_weight="balanced"
+        ))
+    ]
+)
+
+# Split Dataset
 X_train, X_test, y_train, y_test = train_test_split(
     X,
     y,
@@ -130,17 +221,15 @@ X_train, X_test, y_train, y_test = train_test_split(
 print("\nTraining Records:", len(X_train))
 print("Testing Records:", len(X_test))
 
-model = RandomForestClassifier(
-    n_estimators=100,
-    random_state=42
-)
-
+# Train Model
 model.fit(X_train, y_train)
 
 print("\nModel Training Completed Successfully!")
 
+# Predictions
 y_pred = model.predict(X_test)
 
+# Model Evaluation
 accuracy = accuracy_score(y_test, y_pred)
 
 print("\nModel Accuracy:", round(accuracy * 100, 2), "%")
@@ -156,9 +245,10 @@ print(
     )
 )
 
+# Confusion Matrix
 cm = confusion_matrix(y_test, y_pred)
 
-plt.figure(figsize=(6, 4))
+plt.figure(figsize=(6, 5))
 
 sns.heatmap(
     cm,
@@ -169,14 +259,30 @@ sns.heatmap(
     yticklabels=["Not Placed", "Placed"]
 )
 
-plt.title("Confusion Matrix")
+plt.title("Placement Prediction Confusion Matrix")
 plt.xlabel("Predicted Result")
 plt.ylabel("Actual Result")
+plt.tight_layout()
 plt.show()
 
+# Feature Importance
+preprocessor_fitted = model.named_steps["preprocessor"]
+
+feature_names = (
+    numerical_features +
+    list(
+        preprocessor_fitted
+        .named_transformers_["cat"]
+        .named_steps["encoder"]
+        .get_feature_names_out(categorical_features)
+    )
+)
+
 importance = pd.DataFrame({
-    "Feature": X.columns,
-    "Importance": model.feature_importances_
+    "Feature": feature_names,
+    "Importance": model.named_steps[
+        "classifier"
+    ].feature_importances_
 })
 
 importance = importance.sort_values(
@@ -187,76 +293,88 @@ importance = importance.sort_values(
 print("\nFeature Importance:")
 print(importance)
 
-plt.figure(figsize=(9, 5))
+plt.figure(figsize=(10, 6))
 
 sns.barplot(
     x="Importance",
     y="Feature",
-    data=importance
+    data=importance,
+    hue="Feature",
+    palette="viridis",
+    legend=False
 )
 
-plt.title("Important Factors Affecting Placement")
+plt.title("Important Factors Affecting Student Placement")
 plt.xlabel("Feature Importance")
 plt.ylabel("Student Features")
+plt.tight_layout()
 plt.show()
 
-print("\nEnter New Student Details")
+# Predict New Student Placement
+print("\n========== NEW STUDENT DETAILS ==========")
 
-iq = float(input("Enter IQ Score: "))
-prev_result = float(input("Enter Previous Semester Result: "))
+branch = input(
+    "Enter Branch: "
+).strip()
+
 cgpa = float(input("Enter CGPA: "))
-academic = float(input("Enter Academic Performance: "))
 
-internship = input(
-    "Internship Experience (Yes/No): "
-).strip().lower()
+internships = int(
+    input("Enter Number of Internships: ")
+)
 
-extra = float(input("Enter Extra Curricular Score: "))
+projects = int(
+    input("Enter Number of Projects: ")
+)
 
 communication = float(
-    input("Enter Communication Skills Score: ")
+    input("Enter Communication Score: ")
 )
 
-projects = int(input("Enter Projects Completed: "))
-
-if internship not in ["yes", "no"]:
-    raise ValueError("Internship must be Yes or No.")
-
-if not (0 <= cgpa <= 10):
-    raise ValueError("CGPA must be between 0 and 10.")
-
-if not (0 <= prev_result <= 10):
-    raise ValueError("Previous semester result must be between 0 and 10.")
-
-if not (0 <= academic <= 10):
-    raise ValueError("Academic performance must be between 0 and 10.")
-
-if not (0 <= extra <= 10 and 0 <= communication <= 10):
-    raise ValueError("Scores must be between 0 and 10.")
-
-if not (0 <= iq <= 200):
-    raise ValueError("Enter a valid IQ score.")
-
-if projects < 0:
-    raise ValueError("Projects cannot be negative.")
-
-internship_value = 1 if internship == "yes" else 0
-
-new_student = pd.DataFrame(
-    [[
-        iq,
-        prev_result,
-        cgpa,
-        academic,
-        internship_value,
-        extra,
-        communication,
-        projects
-    ]],
-    columns=X.columns
+backlogs = int(
+    input("Enter Number of Backlogs: ")
 )
 
+hostel = input(
+    "Hostel Resident (Yes/No): "
+).strip().title()
+
+# Input Validation
+if branch not in df["branch"].dropna().unique():
+    raise ValueError("Enter a valid branch from the dataset.")
+
+if not 4.5 <= cgpa <= 9.8:
+    raise ValueError("CGPA must be between 4.5 and 9.8.")
+
+if not 0 <= internships <= 4:
+    raise ValueError("Internships must be between 0 and 4.")
+
+if not 0 <= projects <= 6:
+    raise ValueError("Projects must be between 0 and 6.")
+
+if not 1 <= communication <= 10:
+    raise ValueError("Communication score must be between 1 and 10.")
+
+if not 0 <= backlogs <= 5:
+    raise ValueError("Backlogs must be between 0 and 5.")
+
+if hostel not in ["Yes", "No"]:
+    raise ValueError("Hostel Resident must be Yes or No.")
+
+# Create New Student Data
+new_student = pd.DataFrame({
+    "branch": [branch],
+    "cgpa": [cgpa],
+    "internships": [internships],
+    "projects": [projects],
+    "communication_score": [communication],
+    "backlogs": [backlogs],
+    "hostel_resident": [hostel]
+})
+
+# Prediction
 prediction = model.predict(new_student)
+
 probability = model.predict_proba(new_student)
 
 print("\n========== PLACEMENT RESULT ==========")
@@ -268,7 +386,6 @@ else:
 
 print(
     "Placement Probability:",
-    round(probability[0][1] * 100, 2), "%"
+    round(probability[0][1] * 100, 2),
+    "%"
 )
-
-print("======================================")
