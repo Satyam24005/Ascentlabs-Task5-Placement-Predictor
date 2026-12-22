@@ -1,40 +1,26 @@
-# 🎓 Student Placement Predictor
+# Student Placement Prediction – Capstone Project
 
-## 📌 Project Overview
+## Project Overview
+This project focuses on exploring student profiles, analyzing placement-related factors, building a machine learning model, and interpreting the results through data visualization.
 
-The Student Placement Predictor is a Machine Learning project that predicts whether a student is likely to get placed based on their academic performance, internship experience, communication skills, and other important factors.
+The project uses a **Random Forest Classifier** to predict whether a student is likely to get placed based on academic performance, internships, projects, communication skills, backlogs, branch, and hostel residency.
 
-This project uses the Random Forest Classification algorithm to analyze student profiles and predict placement outcomes.
+## Dataset
+**Dataset Name:** `placement_profiles.csv`
 
-## 🎯 Objectives
+The dataset contains student placement information with the following features:
 
-- Analyze student placement data.
-- Perform data cleaning and preprocessing.
-- Identify important factors affecting placements.
-- Build and train a Machine Learning classification model.
-- Predict placement outcomes for new students.
+- `student_id` – Unique student identification
+- `branch` – Engineering branch
+- `cgpa` – Student CGPA
+- `internships` – Number of internships completed
+- `projects` – Number of projects completed
+- `communication_score` – Communication skills score
+- `backlogs` – Number of academic backlogs
+- `hostel_resident` – Hostel residency status
+- `placed` – Final placement status (Yes/No)
 
-## 📊 Dataset
-
-The project uses a College Student Placement Dataset containing 10,000 student records.
-
-### Features Used
-
-- IQ
-- Previous Semester Result
-- CGPA
-- Academic Performance
-- Internship Experience
-- Extra Curricular Score
-- Communication Skills
-- Projects Completed
-
-### Target Variable
-
-- Placement (Yes/No)
-
-## 🛠️ Technologies Used
-
+## Technologies Used
 - Python
 - Pandas
 - NumPy
@@ -42,97 +28,93 @@ The project uses a College Student Placement Dataset containing 10,000 student r
 - Seaborn
 - Scikit-learn
 
-## 🤖 Machine Learning Algorithm
-
+## Machine Learning Algorithm
 **Random Forest Classifier**
 
-Random Forest is a supervised Machine Learning algorithm that combines multiple decision trees to perform classification and improve prediction performance.
+The model uses student profile information to classify placement outcomes into:
+- Placed
+- Not Placed
 
-## ⚙️ Project Workflow
+## Project Workflow
 
-1. Dataset Loading
-2. Data Preprocessing
-3. Exploratory Data Analysis (EDA)
-4. Feature Selection
-5. Train-Test Splitting
-6. Random Forest Model Training
-7. Model Evaluation
-8. Feature Importance Analysis
-9. New Student Placement Prediction
+1. Dataset loading and exploration
+2. Data cleaning and preprocessing
+3. Handling missing values
+4. Exploratory Data Analysis (EDA)
+5. Data visualization
+6. Feature encoding
+7. Training and testing data splitting
+8. Random Forest model training
+9. Model evaluation
+10. Feature importance analysis
+11. New student placement prediction
 
-## 📈 Model Evaluation
+## Visualizations
+The project generates the following visualizations:
 
+- Student Placement Distribution
+- Branch-wise Placement Distribution
+- Correlation Heatmap
+- Confusion Matrix
+- Important Factors Affecting Student Placement
+
+## Model Evaluation
 The model is evaluated using:
 
 - Accuracy Score
+- Classification Report
 - Precision
 - Recall
 - F1-Score
 - Confusion Matrix
 
-## 📊 Visualizations
+## How to Run the Project
 
-The project generates:
-
-- Student Placement Distribution
-- Feature Correlation Heatmap
-- Confusion Matrix
-- Feature Importance Graph
-
-## 🚀 Installation and Execution
-
-### 1. Clone the Repository
+**Step 1: Clone the repository**
 
 ```bash
-git clone YOUR_REPOSITORY_URL
+git clone YOUR_GITHUB_REPOSITORY_LINK
 ```
 
-### 2. Navigate to the Project Folder
+**Step 2: Navigate to the project folder**
 
 ```bash
-cd Placement-Predictor
+cd AscentLabs-Task5-Placement-Predictor
 ```
 
-### 3. Install Required Libraries
+**Step 3: Install required libraries**
 
 ```bash
 pip install pandas numpy matplotlib seaborn scikit-learn
 ```
 
-### 4. Run the Project
+**Step 4: Run the Python file**
 
 ```bash
-python placement_predictor.py
+python Task5.py
 ```
 
-## 📁 Project Structure
+Make sure `placement_profiles.csv` and `Task5.py` are in the same folder.
 
-```text
-Placement-Predictor/
-│
-├── placement_predictor.py
-├── placement_data.csv
-└── README.md
-```
+## Prediction Feature
+The project also allows users to enter new student details, including CGPA, branch, internships, projects, communication score, backlogs, and hostel residency.
 
-## 💡 Learning Outcomes
+The trained model predicts the student's placement status and displays the estimated placement probability.
 
-- Understanding supervised Machine Learning.
-- Working with real-world student datasets.
-- Performing Exploratory Data Analysis.
-- Implementing Random Forest Classification.
-- Evaluating classification models.
-- Understanding feature importance.
-- Making predictions using trained ML models.
+## Learning Outcomes
 
-## 🔮 Future Improvements
+- Understanding real-world student placement data
+- Performing exploratory data analysis
+- Applying machine learning classification
+- Understanding feature importance
+- Evaluating predictive models
+- Communicating data-driven insights
 
-- Develop an interactive web application.
-- Add more student performance features.
-- Compare multiple Machine Learning algorithms.
-- Improve model performance using hyperparameter tuning.
-- Create a student placement analytics dashboard.
+## Conclusion
+This capstone project demonstrates how data analysis and machine learning can be used to explore student placement profiles, identify important factors, and predict placement outcomes.
 
-## 👨‍💻 Author
+**Developed as part of the Ascent Labs Internship Program.**
 
-**Satyam Mishra**
+**Author:** Satyam Mishra
+
+**Domain:** Data Science & Machine Learning
